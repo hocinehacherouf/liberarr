@@ -72,7 +72,7 @@ pub fn sha256_file(p: &Path) -> Result<String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn opus_duration_from_file(path: &Path) -> Result<Option<f64>> {
+pub(crate) fn opus_duration_from_file(path: &Path) -> Result<Option<f64>> {
     let mut file = File::open(path).map_err(|e| io_err("open audio", e))?;
     let mut prefix = [0; 4];
     match file.read_exact(&mut prefix) {
@@ -230,6 +230,47 @@ impl AudioSplitter for OggSplitter {
     }
 }
 
+/// One second of Ogg Opus (pre-skip 312, final granule 48 312). Shared by the store test and
+/// the SQLite backfill test.
+#[cfg(test)]
+pub(crate) fn sample_opus_ogg() -> Vec<u8> {
+    fn page(seq: u32, granule: i64, flags: u8, body: &[u8]) -> Vec<u8> {
+        let mut page = b"OggS".to_vec();
+        page.extend_from_slice(&[0, flags]);
+        page.extend_from_slice(&granule.to_le_bytes());
+        page.extend_from_slice(&1234u32.to_le_bytes());
+        page.extend_from_slice(&seq.to_le_bytes());
+        page.extend_from_slice(&[0; 4]);
+        page.extend_from_slice(&[1, body.len() as u8]);
+        page.extend_from_slice(body);
+
+        let crc = page.iter().enumerate().fold(0u32, |crc, (i, &byte)| {
+            let byte = if (22..26).contains(&i) { 0 } else { byte };
+            let mut crc = crc ^ ((byte as u32) << 24);
+            for _ in 0..8 {
+                crc = if crc & 0x8000_0000 != 0 {
+                    (crc << 1) ^ 0x04C1_1DB7
+                } else {
+                    crc << 1
+                };
+            }
+            crc
+        });
+        page[22..26].copy_from_slice(&crc.to_le_bytes());
+        page
+    }
+
+    let mut head = b"OpusHead\x01\x01".to_vec();
+    head.extend_from_slice(&312u16.to_le_bytes());
+    head.extend_from_slice(&[0; 7]);
+    [
+        page(0, 0, 0x02, &head),
+        page(1, -1, 0, b"OpusTags"),
+        page(2, 48_312, 0x04, b"audio packet"),
+    ]
+    .concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,44 +293,6 @@ mod tests {
             let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o755));
             let _ = std::fs::remove_dir_all(&self.0);
         }
-    }
-
-    fn opus_file() -> Vec<u8> {
-        fn page(seq: u32, granule: i64, flags: u8, body: &[u8]) -> Vec<u8> {
-            let mut page = b"OggS".to_vec();
-            page.extend_from_slice(&[0, flags]);
-            page.extend_from_slice(&granule.to_le_bytes());
-            page.extend_from_slice(&1234u32.to_le_bytes());
-            page.extend_from_slice(&seq.to_le_bytes());
-            page.extend_from_slice(&[0; 4]);
-            page.extend_from_slice(&[1, body.len() as u8]);
-            page.extend_from_slice(body);
-
-            let crc = page.iter().enumerate().fold(0u32, |crc, (i, &byte)| {
-                let byte = if (22..26).contains(&i) { 0 } else { byte };
-                let mut crc = crc ^ ((byte as u32) << 24);
-                for _ in 0..8 {
-                    crc = if crc & 0x8000_0000 != 0 {
-                        (crc << 1) ^ 0x04C1_1DB7
-                    } else {
-                        crc << 1
-                    };
-                }
-                crc
-            });
-            page[22..26].copy_from_slice(&crc.to_le_bytes());
-            page
-        }
-
-        let mut head = b"OpusHead\x01\x01".to_vec();
-        head.extend_from_slice(&312u16.to_le_bytes());
-        head.extend_from_slice(&[0; 7]);
-        [
-            page(0, 0, 0x02, &head),
-            page(1, -1, 0, b"OpusTags"),
-            page(2, 48_312, 0x04, b"audio packet"),
-        ]
-        .concat()
     }
 
     #[test]
@@ -382,7 +385,7 @@ mod tests {
             audio: audio.clone(),
         };
         let user = d.0.join("meeting.ogg");
-        let data = opus_file();
+        let data = sample_opus_ogg();
         std::fs::write(&user, &data).unwrap();
 
         let fp = store.fingerprint(&user).unwrap();

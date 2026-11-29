@@ -147,7 +147,11 @@ mod tests {
             .await
             .unwrap_err()
             .to_string();
-        assert!(err.contains("provider refused the API key"), "{err}");
+        assert!(
+            err.starts_with("provider: API key refused (HTTP 401"),
+            "{err}"
+        );
+        assert!(!err.contains("provider: provider"), "{err}");
         assert!(!err.contains("sk-...abcd") && !err.contains(KEY), "{err}");
     }
 }

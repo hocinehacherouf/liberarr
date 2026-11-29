@@ -278,6 +278,72 @@ mod tests {
         assert!(!a.exists(), "the old home must not be recreated");
     }
 
+    /// Imports now store duration. Rows written before that, and a file that cannot be timed,
+    /// still have to list.
+    #[tokio::test]
+    async fn list_fills_missing_opus_duration_and_keeps_the_rest() {
+        use crate::files::sample_opus_ogg;
+
+        let t = TempDb::new("duration");
+        let db = Db::open(&t.path()).unwrap();
+        let audio = t.0.join("audio");
+        std::fs::create_dir_all(&audio).unwrap();
+        let opus = audio.join("meeting.ogg");
+        std::fs::write(&opus, sample_opus_ogg()).unwrap();
+        let junk = audio.join("junk.ogg");
+        std::fs::write(&junk, b"ogg").unwrap();
+        let at = |s: &str| s.parse().unwrap();
+        let row = |source_ref: &str, path: PathBuf, duration_s, created_at: &str| NewRecording {
+            title: Some(source_ref.into()),
+            source: Source::File,
+            source_ref: source_ref.into(),
+            audio_path: path,
+            duration_s,
+            created_at: at(created_at),
+        };
+        let opus_id = db
+            .add(row("opus", opus.clone(), None, "2026-03-01T10:00:00Z"))
+            .await
+            .unwrap();
+        let junk_id = db
+            .add(row("junk", junk, None, "2026-03-02T10:00:00Z"))
+            .await
+            .unwrap();
+        let missing_id = db
+            .add(row(
+                "missing",
+                audio.join("gone.ogg"),
+                None,
+                "2026-03-03T10:00:00Z",
+            ))
+            .await
+            .unwrap();
+        let kept_id = db
+            .add(row("kept", opus, Some(9.0), "2026-03-04T10:00:00Z"))
+            .await
+            .unwrap();
+
+        let items = db.list_items().await.unwrap();
+        let of = |id: i64| items.iter().find(|i| i.id == id).unwrap().duration_s;
+        assert_eq!(of(opus_id), Some(1.0));
+        assert_eq!(of(junk_id), None);
+        assert_eq!(of(missing_id), None);
+        assert_eq!(of(kept_id), Some(9.0));
+        assert_eq!(
+            RecordingRepo::get(&db, opus_id)
+                .await
+                .unwrap()
+                .unwrap()
+                .duration_s,
+            Some(1.0)
+        );
+        let again = db.list_items().await.unwrap();
+        assert_eq!(
+            again.iter().find(|i| i.id == opus_id).unwrap().duration_s,
+            Some(1.0)
+        );
+    }
+
     #[tokio::test]
     async fn migrate_is_idempotent() {
         let t = TempDb::new("migrate");

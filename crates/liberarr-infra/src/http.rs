@@ -215,9 +215,7 @@ async fn attempt_once(
     // Providers quote a masked key in these messages: keep only the status. A 403 can also be a
     // plan or region refusal: its short message (filtered above) is then more useful.
     if status == StatusCode::UNAUTHORIZED || (status == StatusCode::FORBIDDEN && msg.is_empty()) {
-        return Err(
-            Error::Provider(format!("provider refused the API key (HTTP {status})")).into(),
-        );
+        return Err(Error::Provider(format!("API key refused (HTTP {status})")).into());
     }
     if status.is_redirection() {
         // Never echo `Location`: it can carry anything.
