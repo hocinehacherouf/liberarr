@@ -126,7 +126,10 @@ export function AppSidebar() {
   const { t } = useTranslation()
   const me = useMe()
   const logout = useLogout()
+  const { pathname } = useLocation()
   const [search, setSearch] = useState('')
+  // The home page is already the recordings list. Keep the list here for the other pages.
+  const showRecordings = pathname !== '/'
 
   return (
     <Sidebar collapsible="icon">
@@ -144,20 +147,22 @@ export function AppSidebar() {
             <ActionsMenu />
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-          <SidebarGroupLabel>{t('recordings.title')}</SidebarGroupLabel>
-          <SidebarGroupContent className="space-y-2">
-            <SidebarInput
-              type="search"
-              aria-label={t('recordings.searchByTitle')}
-              placeholder={t('common.search')}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="max-md:h-11"
-            />
-            <RecordingsMenu search={search} />
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {showRecordings && (
+          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel>{t('recordings.title')}</SidebarGroupLabel>
+            <SidebarGroupContent className="space-y-2">
+              <SidebarInput
+                type="search"
+                aria-label={t('recordings.searchByTitle')}
+                placeholder={t('common.search')}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="max-md:h-11"
+              />
+              <RecordingsMenu search={search} />
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

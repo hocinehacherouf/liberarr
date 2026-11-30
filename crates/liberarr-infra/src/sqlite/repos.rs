@@ -39,10 +39,39 @@ fn path_str(p: &Path) -> Result<String> {
         .ok_or_else(|| Error::Storage("path is not valid UTF-8".into()))
 }
 
+/// Rows stored before duration was written still have `duration_s` NULL. Read it from the Ogg
+/// Opus file and keep it. A duration already stored is left alone. A missing or unreadable
+/// file must not fail the list.
+///
+/// shortcut: a file that never parses stays NULL and is re-read on the next list, upgrade when
+/// that shows up in practice.
+fn fill_missing_durations(c: &Connection, audio_dir: &Path) -> rusqlite::Result<()> {
+    let missing: Vec<(i64, String)> = {
+        let mut stmt =
+            c.prepare("SELECT id, audio_path FROM recordings WHERE duration_s IS NULL")?;
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?
+    };
+    for (id, rel) in missing {
+        let Some(seconds) = crate::files::opus_duration_from_file(&audio_dir.join(rel))
+            .ok()
+            .flatten()
+        else {
+            continue;
+        };
+        c.execute(
+            "UPDATE recordings SET duration_s = ?2 WHERE id = ?1 AND duration_s IS NULL",
+            params![id, seconds],
+        )?;
+    }
+    Ok(())
+}
+
 impl RecordingRepo for Db {
     async fn get(&self, id: i64) -> Result<Option<Recording>> {
         let audio_dir = self.audio_dir.clone();
         self.run(move |c| {
+            fill_missing_durations(c, &audio_dir)?;
             c.query_row(
                 "SELECT id, title, source, source_ref, audio_path, duration_s, created_at, export_path
                  FROM recordings WHERE id = ?1",
@@ -124,7 +153,9 @@ impl RecordingRepo for Db {
     /// title wins over the recording title, and the owner's title over both.
     /// "No speech" is derived from the stored transcript, not stored on its own.
     async fn list_items(&self) -> Result<Vec<RecordingItem>> {
-        self.run(|c| {
+        let audio_dir = self.audio_dir.clone();
+        self.run(move |c| {
+            fill_missing_durations(c, &audio_dir)?;
             let mut stmt = c.prepare(
                 "SELECT r.id, COALESCE(e.title, s.title, r.title), r.source, r.duration_s, r.created_at,
                         EXISTS (SELECT 1 FROM jobs WHERE recording_id = r.id

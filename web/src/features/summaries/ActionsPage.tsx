@@ -27,6 +27,10 @@ export function ActionsPage() {
   const isVisible = (recordingId: number) => (a: Action, index: number) =>
     filter === 'all' || !a.done || kept.has(rowKey(recordingId, index, a))
   const groups = data?.filter((g) => g.actions.some(isVisible(g.recording.id)))
+  // One decision for every table, so a column stays put from one recording to the next.
+  const shown = groups?.flatMap((g) => g.actions.filter(isVisible(g.recording.id)))
+  const showOwner = shown?.some((a) => a.owner?.trim()) ?? false
+  const showDue = shown?.some((a) => a.due?.trim()) ?? false
 
   const body = (
     <>
@@ -72,6 +76,8 @@ export function ActionsPage() {
               onToggle={(index) => setKept((k) => new Set(k).add(rowKey(recording.id, index, actions[index])))}
               // Rounded up like the palette's hit link: the audio never starts before the words.
               onSeek={(s) => void navigate(`/recordings/${recording.id}?t=${Math.ceil(s * 100) / 100}`)}
+              showOwner={showOwner}
+              showDue={showDue}
             />
           </section>
         )

@@ -17,23 +17,34 @@ interface Props {
   onToggle?: (index: number) => void
   /** Id of the element naming the table. */
   labelledBy?: string
+  /**
+   * Shared across the tables of one page so the columns line up.
+   * Omitted: show a column when one of this table's visible rows has a value.
+   */
+  showOwner?: boolean
+  showDue?: boolean
 }
 
-export function ActionsTable({ recordingId, actions, onSeek, visible, onToggle, labelledBy }: Props) {
+const filled = (value: string | null) => !!value?.trim()
+
+export function ActionsTable({ recordingId, actions, onSeek, visible, onToggle, labelledBy, showOwner, showDue }: Props) {
   const { t } = useTranslation()
   const toggle = useToggleAction(recordingId)
+  const rows = actions.filter((action, index) => visible?.(action, index) !== false)
+  const owner = showOwner ?? rows.some((action) => filled(action.owner))
+  const due = showDue ?? rows.some((action) => filled(action.due))
 
   if (!actions.length) return <p className="text-sm text-muted-foreground">{t('summaries.actions.none')}</p>
   // Fixed layout and the same widths in every group, so the columns line up from one table to the next.
-  // min-w: scroll on a phone instead of squeezing the action.
+  // min-w only while Owner or Due is shown: otherwise the action can use the width and the phone does not scroll.
   return (
-    <Table aria-labelledby={labelledBy} className="min-w-xl table-fixed">
+    <Table aria-labelledby={labelledBy} className={`table-fixed ${owner || due ? 'min-w-xl' : ''}`}>
       <TableHeader>
         <TableRow>
           <TableHead className="w-12">{t('summaries.actions.done')}</TableHead>
           <TableHead>{t('summaries.actions.action')}</TableHead>
-          <TableHead className="w-32">{t('summaries.actions.owner')}</TableHead>
-          <TableHead className="w-28">{t('summaries.actions.due')}</TableHead>
+          {owner && <TableHead className="w-32">{t('summaries.actions.owner')}</TableHead>}
+          {due && <TableHead className="w-28">{t('summaries.actions.due')}</TableHead>}
           <TableHead className="w-24">{t('summaries.actions.moment')}</TableHead>
         </TableRow>
       </TableHeader>
@@ -62,8 +73,8 @@ export function ActionsTable({ recordingId, actions, onSeek, visible, onToggle, 
               <TableCell className={`whitespace-normal ${a.done ? 'text-muted-foreground line-through' : ''}`}>
                 {a.action}
               </TableCell>
-              <TableCell className="whitespace-normal break-words">{a.owner ?? '—'}</TableCell>
-              <TableCell className="whitespace-normal text-muted-foreground">{a.due ?? '—'}</TableCell>
+              {owner && <TableCell className="whitespace-normal break-words">{a.owner?.trim() || '—'}</TableCell>}
+              {due && <TableCell className="whitespace-normal text-muted-foreground">{a.due?.trim() || '—'}</TableCell>}
               <TableCell>
                 {a.start != null && (
                   <Button

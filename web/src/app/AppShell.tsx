@@ -40,12 +40,12 @@ export function AppShell() {
           <Button
             variant="outline"
             aria-keyshortcuts="Control+K Meta+K"
-            className="ml-auto max-md:h-11"
+            className="ml-auto w-full max-w-56 justify-start font-normal text-muted-foreground max-md:h-11"
             onClick={() => setPaletteOpen(true)}
           >
             <SearchIcon data-icon="inline-start" />
             {t('common.search')}
-            <Kbd aria-hidden="true" className="max-md:hidden">
+            <Kbd aria-hidden="true" className="ml-auto max-md:hidden">
               {SHORTCUT}
             </Kbd>
           </Button>
