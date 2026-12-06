@@ -40,7 +40,7 @@ whisper-rs = { version = "=0.16.0", default-features = false }
 # Local speaker diarization: the -sys build script downloads a prebuilt static onnxruntime archive without any
 # checksum. CI and release builds fetch and verify it first (packaging/fetch-sherpa-onnx.sh) and set
 # SHERPA_ONNX_ARCHIVE_DIR. A bump needs the hashes in packaging/sherpa-onnx.sha256 updated.
-sherpa-onnx = "=2.0.1"
+sherpa-onnx = "=2.0.3"
 futures = "=0.3.34"
 base64 = "=0.23.1"
 hkdf = "=0.13.0"
