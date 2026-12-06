@@ -1,7 +1,7 @@
 # The image of `liberarr serve`, built by the release workflow around the released Linux binary:
 #   docker build -f packaging/Dockerfile <folder holding the liberarr binary>
 # Wolfi base image (glibc). Renovate updates the digest.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:24f549a7fcace88e69b9557941168c74645688ecc4acf7fb6d734a6b74e9019d
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd
 
 # libdbus: linked by the Bluetooth stack. libstdc++: whisper.cpp (local transcription). tzdata: local times with `TZ`. CA certificates come with the base.
 # /data is created owned by `nonroot`, so a new named volume gets that owner.
