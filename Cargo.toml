@@ -12,9 +12,9 @@ repository = "https://github.com/hocinehacherouf/liberarr"
 liberarr-core = { path = "crates/liberarr-core" }
 liberarr-infra = { path = "crates/liberarr-infra" }
 liberarr-web = { path = "crates/liberarr-web" }
-clap = { version = "=4.6.7", features = ["derive", "string"] }
-rust-embed = { version = "=8.13.0", features = ["mime-guess"] }
-jiff = "=0.2.41"
+clap = { version = "=4.6.10", features = ["derive", "string"] }
+rust-embed = { version = "=8.14.0", features = ["mime-guess"] }
+jiff = "=0.2.46"
 thiserror = "=2.0.21"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
@@ -22,7 +22,7 @@ rsa = { version = "=0.10.0", features = ["pkcs1v15"] }
 chacha20poly1305 = "=0.11.0"
 chacha20 = "=0.10.2"
 rand_chacha = "=0.10.0"
-sha2 = "=0.11.1"
+sha2 = "=0.11.3"
 rusqlite = { version = "=0.42.0", features = ["bundled"] }
 tokio = "=1.54.1"
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "multipart"] }
@@ -48,7 +48,7 @@ hmac = "=0.13.0"
 aes = "=0.9.4"
 cbc = { version = "=0.2.1", features = ["alloc"] }
 getrandom = "=0.4.3"
-rpassword = "=7.5.4"
+rpassword = "=7.5.5"
 rust-i18n = "=4.2.4"
 # `unstable-rendered-line-info`: the wrapped line count, for the scrollbars of the terminal app.
 ratatui = { version = "=0.30.2", features = ["unstable-rendered-line-info"] }
