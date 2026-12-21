@@ -12,25 +12,25 @@ repository = "https://github.com/hocinehacherouf/liberarr"
 liberarr-core = { path = "crates/liberarr-core" }
 liberarr-infra = { path = "crates/liberarr-infra" }
 liberarr-web = { path = "crates/liberarr-web" }
-clap = { version = "=4.6.7", features = ["derive", "string"] }
-rust-embed = { version = "=8.13.0", features = ["mime-guess"] }
-jiff = "=0.2.41"
+clap = { version = "=4.6.10", features = ["derive", "string"] }
+rust-embed = { version = "=8.14.0", features = ["mime-guess"] }
+jiff = "=0.2.46"
 thiserror = "=2.0.21"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 rsa = { version = "=0.10.0", features = ["pkcs1v15"] }
 chacha20poly1305 = "=0.11.0"
 chacha20 = "=0.10.2"
 rand_chacha = "=0.10.0"
-sha2 = "=0.11.1"
+sha2 = "=0.11.3"
 rusqlite = { version = "=0.42.0", features = ["bundled"] }
-tokio = "=1.54.1"
+tokio = "=1.54.2"
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "multipart"] }
 axum = "=0.8.9"
 tower = { version = "=0.5.3", features = ["util"] }
 tower-http = { version = "=0.7.1", default-features = false, features = ["fs"] }
 subtle = "=2.6.1"
-btleplug = "=0.13.5"
+btleplug = "=0.13.6"
 # Opus decoding; the default `bundled` feature of opusic-sys builds libopus from source (needs cmake).
 opus = "=0.4.0"
 # Local transcription (whisper.cpp built from the bundled sources, needs cmake and a C++ compiler). The `metal`
@@ -47,12 +47,12 @@ hkdf = "=0.13.0"
 hmac = "=0.13.0"
 aes = "=0.9.4"
 cbc = { version = "=0.2.1", features = ["alloc"] }
-getrandom = "=0.4.3"
-rpassword = "=7.5.4"
+getrandom = "=0.4.4"
+rpassword = "=7.5.5"
 rust-i18n = "=4.2.4"
 # `unstable-rendered-line-info`: the wrapped line count, for the scrollbars of the terminal app.
 ratatui = { version = "=0.30.2", features = ["unstable-rendered-line-info"] }
-tachyonfx = { version = "=0.25.2", default-features = false, features = ["std"] }
+tachyonfx = { version = "=0.25.3", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
