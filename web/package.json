@@ -36,6 +36,6 @@
     "oxlint": "1.99.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
-    "vite": "8.3.6"
+    "vite": "8.3.7"
   }
 }
